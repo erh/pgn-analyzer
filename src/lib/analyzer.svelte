@@ -2,6 +2,7 @@
  import { createResourceClient, createResourceQuery, useResourceNames } from '@viamrobotics/svelte-sdk';
  import { MovementSensorClient, SensorClient } from '@viamrobotics/sdk';
  import { Struct } from '@bufbuild/protobuf';
+ import '../analyzer.css';
 
  let {
    partID,
@@ -177,23 +178,16 @@
    return "";
  }
 
+ function deviceName(lst: any) {
+   return findfields(lst, 60928, ["Manufacturer Code", "Device Class"]) + findfields(lst, 126996, ["Model ID"]);
+ }
+
+ function swVersion(lst: any) {
+   return findfields(lst, 126996, ["Software Version Code"]);
+ }
+
  function description(lst) {
-
-   var fields = [
-     "Manufacturer Code",
-     "Device Class"
-   ]
-   
-   var prodinfofields = [
-     "Model ID",
-     "Software Version Code"
-   ]
-
-   var desc  = findfields(lst, 60928, fields) + findfields(lst, 126996, prodinfofields)
-   if (desc == "") {
-     return "No description";
-   }
-   return desc;
+   return (deviceName(lst) + swVersion(lst)) || "No description";
  }
 
  function badPgn(pgn) {
@@ -388,7 +382,10 @@
   {#each Object.entries(dataBySource()) as [src, lst]}
     <details class="collapsible">
       <summary class="collapsible-summary">
-        <strong>{src}</strong> - {description(lst)}
+        <div class="summary-content">
+          <span><strong>{src}</strong> - {deviceName(lst) || "No description"}</span>
+          <span>{swVersion(lst)}</span>
+        </div>
       </summary>
 
       <table class="table table-messages">
@@ -604,40 +601,3 @@
     </table>
   </div>
 {/if}
-
-<style>
-  .collapsible { margin: 0.75rem 0; border: 1px solid #ddd; border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
-  .collapsible-summary { cursor: pointer; font-size: 1.05rem; }
-  .table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
-  .table th, .table td { border: 1px solid #e5e7eb; padding: 0.5rem; vertical-align: top; white-space: nowrap; }
-  .table thead th { text-align: left; }
-  .fields-row { background: rgba(127, 127, 127, 0.1); }
-  .fields-collapsible summary { cursor: pointer; font-weight: 600; }
-  .value-pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
-  .tabs { display: flex; gap: 0.25rem; margin: 0.5rem 0; border-bottom: 1px solid #ddd; }
-  .tab {
-    background: transparent;
-    border: 1px solid #ddd;
-    border-bottom: none;
-    padding: 0.4rem 0.9rem;
-    border-radius: 0.4rem 0.4rem 0 0;
-    cursor: pointer;
-    font-size: 0.95rem;
-    color: inherit;
-    margin-bottom: -1px;
-  }
-  .tab.active { background: rgba(127, 127, 127, 0.15); font-weight: 600; }
-  .movement-note { font-size: 0.85rem; opacity: 0.8; margin: 0.5rem 0; }
-  .movement-scroll { width: 100%; }
-  .table-movement { font-size: 0.9rem; table-layout: auto; }
-  .map-container { height: 400px; width: 100%; margin: 0.5rem 0 0.75rem; border: 1px solid #ddd; border-radius: 0.4rem; }
-  :global(.leaflet-tooltip.src-label) { font-weight: 600; background: rgba(255, 255, 255, 0.9); color: #111; padding: 2px 6px; }
-  .movement-chooser { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem 0.75rem; margin: 0.5rem 0; border: 1px solid #ddd; border-radius: 0.4rem; font-size: 0.9rem; }
-  .movement-chooser label { display: flex; align-items: center; gap: 0.5rem; }
-  .chooser-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
-  .chooser-reason { opacity: 0.85; font-style: italic; }
-  .chooser-err { color: #b00020; }
-  .chooser-loading { opacity: 0.7; font-style: italic; }
-  .table-movement td.chosen { background: rgba(0, 160, 0, 0.18); font-weight: 600; }
-  .gmaps-link { margin-left: 0.35rem; font-size: 0.8rem; }
-</style>
